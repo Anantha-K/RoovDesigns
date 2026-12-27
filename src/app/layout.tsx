@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
+import localFont from "next/font/local";
 import Navbar from "@/components/Navbar";
 import SmoothScroll from "@/components/SmoothScroll";
 import CustomCursor from "@/components/CustomCursor";
@@ -9,16 +9,20 @@ import { pageMeta, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
-const inter = Inter({
+// The font files live in the project, so a build never depends on reaching Google Fonts.
+const inter = localFont({
   variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  src: "../fonts/inter.woff2",
+  weight: "100 900",
 });
 
-const poppins = Poppins({
+const poppins = localFont({
   variable: "--font-poppins",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  src: [
+    { path: "../fonts/poppins-400.woff2", weight: "400" },
+    { path: "../fonts/poppins-500.woff2", weight: "500" },
+    { path: "../fonts/poppins-600.woff2", weight: "600" },
+  ],
 });
 
 const TITLE = "Roov Designs | Architecture and interior design in Angamaly, Kerala";
