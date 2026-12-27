@@ -1,223 +1,208 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-import Link from "next/link";
+import YourFrame from "@/components/YourFrame";
 import { projects } from "@/data/content";
 
-const SLIDE_HEIGHT = 1.0;
+/** Must match the `wall` variant in globals.css. */
+const WALL = "(min-width: 768px) and (min-height: 500px) and (prefers-reduced-motion: no-preference)";
 
+const ROWS = "(max-width: 767px) and (prefers-reduced-motion: no-preference), (max-height: 499px) and (prefers-reduced-motion: no-preference)";
+
+/** Draws the house in the last frame, then turns its lights on one by one. */
+function drawHome(scrollTrigger: ScrollTrigger.Vars) {
+  gsap
+    .timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: "[data-your-frame]", scrub: true, ...scrollTrigger } })
+    .fromTo("[data-home-line]", { strokeDashoffset: 1.02 }, { strokeDashoffset: 0, duration: 0.6 }, 0)
+    .fromTo("[data-home-detail]", { strokeDashoffset: 1.02 }, { strokeDashoffset: 0, duration: 0.2, stagger: { amount: 0.25 } }, 0.25)
+    .fromTo("[data-home-light]", { opacity: 0 }, { opacity: 1, duration: 0.05, stagger: 0.05 }, 0.7)
+    .fromTo("[data-home-glow]", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.7);
+}
+
+/**
+ * The projects hang along one wall, and scrolling walks you past them.
+ * On phones, and for reduced motion, every photo hangs in view and nothing needs a swipe.
+ */
 export default function Portfolio() {
-  const outerRef      = useRef<HTMLDivElement>(null);
-  const stickyRef     = useRef<HTMLDivElement>(null);
-  const trackRef      = useRef<HTMLDivElement>(null);
-  const progressRef   = useRef<HTMLDivElement>(null);
-  const counterRef    = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    
-    if (window.matchMedia("(max-width: 767px)").matches) return;
-
-    const outer  = outerRef.current!;
-    const track  = trackRef.current!;
-    const sticky = stickyRef.current!;
-
-    const state = { targetX: 0, currentX: 0, locked: false };
-    let rafId     = 0;
-    let lockTimer = 0;
-
-    const onScroll = () => {
-      if (state.locked) return;
-      const { top, height } = outer.getBoundingClientRect();
-      const scrollable = height - window.innerHeight;
-      const progress   = Math.max(0, Math.min(1, -top / scrollable));
-      state.targetX    = progress * (track.scrollWidth - window.innerWidth);
-    };
-
-    const onNavPreposition = (e: Event) => {
-      const { targetScrollY } = (e as CustomEvent<{ targetScrollY: number }>).detail;
-      const outerTop = outer.getBoundingClientRect().top + window.scrollY;
-      const outerBot = outerTop + outer.offsetHeight;
-      const maxX     = track.scrollWidth - window.innerWidth;
-
-      if (targetScrollY <= outerTop) {
-        state.targetX = 0; state.currentX = 0;
-      } else {
-        state.targetX = maxX; state.currentX = maxX;
-      }
-
-      if (targetScrollY > outerTop && window.scrollY < outerBot) {
-        sticky.style.transition    = "opacity 0.15s ease";
-        sticky.style.opacity       = "0";
-        sticky.style.pointerEvents = "none";
-        clearTimeout(lockTimer);
-        lockTimer = window.setTimeout(() => {
-          sticky.style.opacity       = "1";
-          sticky.style.pointerEvents = "";
-          state.locked = false;
-        }, 1600);
-      } else {
-        clearTimeout(lockTimer);
-        lockTimer = window.setTimeout(() => { state.locked = false; }, 1600);
-      }
-      state.locked = true;
-    };
-
-    const loop = () => {
-      state.currentX += (state.targetX - state.currentX) * 0.055;
-      track.style.transform = `translateX(${-state.currentX}px)`;
-
-      const maxX     = Math.max(1, track.scrollWidth - window.innerWidth);
-      const progress = state.currentX / maxX;
-      if (progressRef.current) {
-        progressRef.current.style.width = `${Math.min(100, progress * 100)}%`;
-      }
-
-      const idx = Math.min(
-        projects.length - 1,
-        Math.round(progress * (projects.length - 1))
-      );
-      if (counterRef.current) {
-        counterRef.current.textContent =
-          `${String(idx + 1).padStart(2, "0")} / ${String(projects.length).padStart(2, "0")}`;
-      }
-
-      rafId = requestAnimationFrame(loop);
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("nav:preposition", onNavPreposition);
-    onScroll();
-    rafId = requestAnimationFrame(loop);
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("nav:preposition", onNavPreposition);
-      cancelAnimationFrame(rafId);
-      clearTimeout(lockTimer);
-    };
-  }, []);
+  const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".port-eyebrow",
-        { opacity: 0, y: -10 },
-        {
-          opacity: 1, y: 0, duration: 1, ease: "power3.out",
-          scrollTrigger: { trigger: outerRef.current, start: "top 80%" },
-        }
-      );
-    });
-    return () => ctx.revert();
+    const mm = gsap.matchMedia();
+
+    mm.add(
+      WALL,
+      () => {
+        const section = sectionRef.current!;
+        const track = trackRef.current!;
+        const distance = () => Math.max(0, track.scrollWidth - document.documentElement.clientWidth);
+        const setLength = () => {
+          section.style.height = `calc(100svh + ${distance()}px)`;
+        };
+        setLength();
+        ScrollTrigger.addEventListener("refreshInit", setLength);
+
+        const walk = gsap.to(track, {
+          x: () => -distance(),
+          ease: "none",
+          scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: true, invalidateOnRefresh: true },
+        });
+
+        // Each photo sits a little behind its frame, so it shifts as you pass.
+        gsap.utils.toArray<HTMLElement>("[data-photo]").forEach((photo) => {
+          gsap.fromTo(
+            photo,
+            { xPercent: -5 },
+            {
+              xPercent: 5,
+              ease: "none",
+              scrollTrigger: {
+                trigger: photo.parentElement,
+                containerAnimation: walk,
+                start: "left right",
+                end: "right left",
+                scrub: true,
+              },
+            }
+          );
+        });
+
+        // A project's name stays with you until its last picture has passed.
+        gsap.utils.toArray<HTMLElement>("[data-caption]").forEach((caption) => {
+          const project = caption.parentElement!;
+          const room = () => project.offsetWidth - caption.offsetWidth;
+          gsap.to(caption, {
+            x: room,
+            ease: "none",
+            scrollTrigger: {
+              trigger: project,
+              containerAnimation: walk,
+              start: "left 48px",
+              end: () => `left+=${room()} 48px`,
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          });
+        });
+
+        // Finishes a little before the wall does, so the lit house gets a moment.
+        drawHome({ containerAnimation: walk, start: "left 88%", end: "right right+=80" });
+
+        // Tabbing to something further along walks the wall to it.
+        const onFocus = (e: FocusEvent) => {
+          const el = e.target as HTMLElement;
+          const trigger = walk.scrollTrigger;
+          if (!trigger || !el.matches(":focus-visible")) return;
+          const x = el.getBoundingClientRect().left - track.getBoundingClientRect().left;
+          window.scrollTo(0, trigger.start + Math.min(Math.max(0, x - 48), distance()));
+        };
+        track.addEventListener("focusin", onFocus);
+
+        return () => {
+          ScrollTrigger.removeEventListener("refreshInit", setLength);
+          track.removeEventListener("focusin", onFocus);
+          section.style.height = "";
+        };
+      },
+      sectionRef
+    );
+
+    mm.add(
+      ROWS,
+      () => {
+        drawHome({ start: "top 70%", end: "bottom bottom" });
+
+        // The photos after the first come along the wall into place.
+        gsap.utils.toArray<HTMLElement>("[data-hung] + [data-hung]").forEach((frame) => {
+          gsap.from(frame, {
+            x: () => window.innerWidth * 0.24,
+            ease: "none",
+            scrollTrigger: {
+              // The frame itself moves sideways only, so its top is safe to measure.
+              trigger: frame,
+              start: "top bottom",
+              end: "top 62%",
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          });
+        });
+      },
+      sectionRef
+    );
+
+    return () => mm.revert();
   }, []);
 
-  const outerHeight = `${(projects.length * SLIDE_HEIGHT + 1) * 100}vh`;
-
   return (
-    <div
-      ref={outerRef}
+    <section
       id="portfolio"
-      className="relative w-full bg-[#0f0e11] portfolio-outer md:h-[var(--outer-height)]"
-      style={{ "--outer-height": outerHeight } as React.CSSProperties}
+      ref={sectionRef}
+      className="relative w-full overflow-x-clip bg-page [--wall:min(60svh,50vw)] wall:overflow-visible"
     >
-      
-      <div ref={stickyRef} className="md:sticky md:top-0 w-full md:h-screen md:overflow-hidden pt-20 md:pt-0">
-
-        <div className="md:absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-6 md:px-12 md:pt-[88px] pointer-events-none mb-6 md:mb-0">
-          <span className="port-eyebrow inline-block text-xs font-mono uppercase tracking-[0.25em] text-white/50 border-b border-white/[0.12] pb-2">
-            Selected Works
-          </span>
-          <span
-            ref={counterRef}
-            className="port-eyebrow hidden md:block font-mono text-[9px] uppercase tracking-[0.3em] text-white/30"
-          >
-            01 / 03
-          </span>
-        </div>
-
+      <div className="py-24 wall:sticky wall:top-0 wall:flex wall:h-svh wall:items-center wall:overflow-clip wall:py-0">
         <div
           ref={trackRef}
-          className="flex flex-col md:flex-row md:h-full md:will-change-transform px-6 md:px-0 pb-32 md:pb-0 portfolio-track"
-          style={{ "--track-width": `${projects.length * 100}vw` } as React.CSSProperties}
+          className="flex flex-col gap-20 px-6 md:px-12 wall:w-max wall:flex-row wall:items-start wall:gap-[14vw] wall:pt-8 wall:will-change-transform"
         >
-          {projects.map((project, i) => (
-            <div
+          <h2
+            data-rise
+            className="font-display text-[clamp(3rem,8.5vw,9rem)] font-medium leading-[0.95] tracking-[-0.05em] text-ink wall:flex wall:h-(--wall) wall:w-[4.4em] wall:flex-col wall:justify-end"
+          >
+            Selected works
+          </h2>
+
+          {projects.map((project) => (
+            <Link
               key={project.id}
-              className="sticky top-[var(--stack-top)] md:top-auto md:relative w-full md:w-screen md:h-full flex items-start md:items-center justify-center md:px-12 md:pt-[120px] md:pb-14 md:shrink-0 pb-[30vh] md:pb-0"
-              style={{ "--stack-top": `calc(12vh + ${i * 12}px)` } as React.CSSProperties}
+              href={`/portfolio/${project.id}`}
+              data-cursor-text="View project"
+              className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-accent"
             >
-              
-              <Link 
-                href={`/portfolio/${project.id}`}
-                data-cursor-text="View Project"
-                className="group relative w-full h-[65vh] md:max-w-[1200px] md:h-[75vh] rounded-[2rem] md:rounded-[2.5rem] overflow-hidden shadow-[0_-20px_50px_rgba(0,0,0,0.5)] md:shadow-2xl block"
-              >
-
-                <Image
-                  src={project.image}
-                  alt={project.title}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 100vw"
-                  className="object-cover md:scale-[1.04] md:group-hover:scale-110 transition-transform duration-[3000ms] ease-out"
-                  priority={i < 2}
-                />
-
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/10" />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/30 via-transparent to-transparent" />
-
-                <div
-                  aria-hidden
-                  className="absolute -right-[2vw] -top-[4vh] select-none pointer-events-none font-display font-bold text-white leading-none hidden md:block"
-                  style={{ fontSize: "28vw", opacity: 0.035 }}
-                >
-                  {String(project.id).padStart(2, "0")}
-                </div>
-
-                <div className="absolute top-6 md:top-10 left-6 md:left-12 right-6 md:right-12 z-10 flex items-center justify-between">
-                  <span className="font-mono text-[9px] md:text-[10px] uppercase tracking-[0.38em] text-white/45 border border-white/[0.12] rounded-full px-3 py-1">
-                    {project.tag}
-                  </span>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-white/30 hidden md:block">
-                    {project.year}
-                  </span>
-                </div>
-
-                <div className="absolute bottom-6 md:bottom-12 left-6 md:left-12 right-6 md:right-12 z-10 flex items-end justify-between gap-6">
-                  <div>
-                    <p className="font-mono text-[9px] md:text-[10px] uppercase tracking-[0.32em] text-white/45 mb-2 md:mb-4">
-                      {String(project.id).padStart(2, "0")} — {project.location}
-                    </p>
-                    <h3
-                      className="font-display text-white tracking-tighter leading-[0.88]"
-                      style={{ fontSize: "clamp(2.8rem, 12vw, 7rem)" }}
-                    >
-                      {project.title}
-                    </h3>
+              <div className="flex flex-wrap gap-2 sm:grid sm:grid-cols-2 sm:gap-3 wall:flex wall:h-(--wall) wall:flex-nowrap wall:items-end wall:gap-6">
+                {project.wall.map(({ src, alt, ratio, size, paired }) => (
+                  <div
+                    key={src}
+                    data-hung
+                    className={`
+                      relative aspect-(--ratio) overflow-hidden rounded-xl sm:aspect-3/2
+                      wall:aspect-(--ratio) wall:h-[calc(var(--wall)*var(--size))] wall:w-auto wall:flex-none
+                      ${paired ? "grow-(--ratio) basis-0" : "w-full"}
+                    `}
+                    style={{ "--ratio": ratio, "--size": size } as React.CSSProperties}
+                  >
+                    <div data-photo className="absolute inset-0 wall:-inset-x-[6%]">
+                      <Image
+                        src={src}
+                        alt={alt}
+                        fill
+                        sizes={`(max-width: 639px) ${paired ? "50vw" : "90vw"}, min(105svh, 85vw)`}
+                        className="object-cover"
+                      />
+                    </div>
                   </div>
-                </div>
-
-                <div className="absolute inset-0 rounded-2xl md:rounded-[2.5rem] ring-1 ring-white/[0.06] pointer-events-none" />
-              </Link>
-            </div>
+                ))}
+              </div>
+              <div data-caption className="mt-6 wall:w-max">
+                <h3 className="font-display text-[clamp(1.75rem,2.6vw,2.75rem)] font-medium leading-tight tracking-[-0.035em] text-ink">
+                  {project.title}
+                </h3>
+                <p className="mt-1.5 text-pretty text-base leading-relaxed text-ink-soft md:text-[17px]">
+                  {project.summary}
+                </p>
+                <span className="mt-2 inline-block font-display text-base font-medium text-accent">View project</span>
+              </div>
+            </Link>
           ))}
-        </div>
 
-        <div className="hidden md:block absolute bottom-6 left-12 right-12 z-30 pointer-events-none">
-          <div className="relative h-px bg-white/[0.08]">
-            <div
-              ref={progressRef}
-              className="absolute left-0 top-0 h-full bg-white/40"
-              style={{ width: "0%", transition: "none" }}
-            />
-          </div>
+          <YourFrame />
         </div>
-
       </div>
-    </div>
+    </section>
   );
 }

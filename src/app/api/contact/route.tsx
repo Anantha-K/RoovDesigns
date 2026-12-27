@@ -29,6 +29,9 @@ export async function POST(request: Request) {
       `,
     });
 
+    // Resend reports a failed send in the result; it doesn't throw.
+    if (data.error) throw data.error;
+
     return NextResponse.json({ message: "Email sent successfully", data });
   } catch (error) {
     return NextResponse.json(

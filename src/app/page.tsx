@@ -4,10 +4,11 @@ import Services from "@/components/Services";
 import Portfolio from "@/components/Portfolio";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
+import PageMotion from "@/components/PageMotion";
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen bg-[#0f0e11] w-full flex flex-col">
+    <main className="relative min-h-screen bg-page w-full flex flex-col">
       <Hero />
       
       <About />
@@ -19,6 +20,8 @@ export default function Home() {
       <Contact />
 
       <Footer />
+
+      <PageMotion />
     </main>
   );
 }

@@ -1,19 +1,12 @@
-import React from "react";
+import Mark from "@/components/Mark";
 
-interface LogoProps {
-  className?: string;
-  showText?: boolean;
-}
-
-export default function Logo({ className = "h-8 w-8", showText = true }: LogoProps) {
+export default function Logo() {
   return (
-    <div className="flex items-center group cursor-pointer select-none">
-      <span className="font-display font-bold tracking-[0.25em] text-sm text-white group-hover:text-white/90 transition-colors duration-300 uppercase">
-        Roov
-        <span className="text-royal-purple font-light tracking-[0.1em] lowercase ml-1">
-          designs
-        </span>
+    <span className="flex select-none items-center gap-3 text-ink">
+      <Mark className="h-7 w-auto md:h-6" />
+      <span className="sr-only font-display text-[15px] font-medium tracking-[-0.01em] md:not-sr-only">
+        Roov Designs
       </span>
-    </div>
+    </span>
   );
 }

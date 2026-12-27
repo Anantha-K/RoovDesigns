@@ -1,0 +1,203 @@
+/** Floor plan and front elevation for the Services section, on one 1600 x 1095 sheet. */
+
+const PLAN_WALLS = [
+  "M250 170H1350V925H1130M1010 925H250V170",
+  "M760 170V560",
+  "M600 170V400H620M700 400H760",
+  "M250 560H560M650 560H930M1020 560H1350",
+  "M1060 170V330M1060 420V560",
+  "M900 560V700M900 800V925",
+];
+
+const PLAN_DETAIL = [
+  "M560 560A90 90 0 0 1 650 470V560",
+  "M620 400A80 80 0 0 1 700 320V400",
+  "M930 560A90 90 0 0 0 1020 650V560",
+  "M1060 330A90 90 0 0 1 1150 420H1060",
+  "M900 700A100 100 0 0 1 1000 800H900",
+  "M1010 925V1000M1130 925V1000M1010 950H1130M1010 975H1130",
+  "M400 160V180M600 160V180M400 170H600",
+  "M240 660H260M240 820H260M250 660V820",
+  "M1340 640V800M1360 640V800",
+  "M330 215H530V405H330Z",
+  "M345 230H425V270H345ZM435 230H515V270H435ZM330 300H530",
+  "M285 215H320V250H285Z",
+  "M540 215H575V250H540Z",
+  "M612 182H682V252H612Z",
+  "M700 182H748V236H700Z",
+  "M724 209m-14 0a14 14 0 1 0 28 0a14 14 0 1 0 -28 0",
+  "M780 190H1040V240H830V430H780Z",
+  "M890 205H950V228H890Z",
+  "M910 330H990V440H910Z",
+  "M1150 230H1300V310H1150Z",
+  "M1165 210H1205V230H1165ZM1245 210H1285V230H1245ZM1165 310H1205V330H1165ZM1245 310H1285V330H1245Z",
+  "M290 700H350V880H290ZM290 760H350M290 820H350",
+  "M400 740H520V840H400Z",
+  "M560 575H880V605H560Z",
+  "M1080 640H1300V690H1080Z",
+  "M250 100H1350M250 85V115M760 85V115M1350 85V115",
+  "M180 170V925M165 170H195M165 560H195M165 925H195",
+];
+
+const ROOMS = [
+  { name: "Bedroom", x: 430, y: 480, area: "M250 170H600V400H760V560H250Z" },
+  { name: "Kitchen", x: 910, y: 520, area: "M760 170H1060V560H760Z" },
+  { name: "Dining", x: 1215, y: 480, area: "M1060 170H1350V560H1060Z" },
+  { name: "Bath", x: 680, y: 300, area: "M600 170H760V400H600Z" },
+  { name: "Living", x: 600, y: 860, area: "M250 560H900V925H250Z" },
+  { name: "Veranda", x: 1160, y: 830, area: "M900 560H1350V925H900Z" },
+];
+
+/* Traced from /P3.jpg, which has the same proportions as the sheet. Retrace it if that photo changes. */
+const ELEVATION_OUTLINE = [
+  "M0 712L314 484L632 714",
+  "M314 484V500",
+  "M0 738H604",
+  "M648 712L1000 420L1334 716",
+  "M600 716H1308V734H640L604 758Z",
+  "M582 243L1600 255",
+  "M582 243L660 502H890",
+  "M1106 508H1180",
+  "M582 243L645 562H782",
+  "M1180 490L1220 458H1600",
+  "M1210 482V600",
+  "M1220 480H1600",
+  "M1240 606H1600",
+  "M1230 678H1600M1290 692H1600",
+  "M1308 734V958",
+  "M1308 737H1600M1308 745H1600",
+  "M738 734V962",
+  "M762 734V962",
+  "M866 738V970",
+  "M888 738V970",
+  "M1225 734V955M1248 734V955",
+  "M62 740V940",
+  "M640 752V940",
+  "M614 940H658V972H1130",
+  "M1308 958H1600",
+  "M0 968H614",
+  "M1130 972L1308 958",
+];
+
+const ELEVATION_DETAIL = [
+  "M78 672V738M210 570L216 738M320 500V738M418 568V738M562 670V738",
+  "M706 652V714M868 540L870 714M990 440V714M1126 545L1114 714M1270 672V714",
+  "M680 745H736V936H680Z",
+  "M764 745H840V945H764Z",
+  "M818 818V876",
+  "M890 738H1150V944H890Z",
+  "M954 740V940M1018 740V940M1084 740V940",
+  "M1258 486V676M1368 486V676M1476 486V676M1580 486V676",
+  "M1310 752H1600M1400 752V940M1572 752V940M1310 940H1600",
+  "M796 510V600M828 508V570",
+  "M1450 780H1530V848H1450Z",
+  "M1438 960V915C1438 895 1462 895 1462 915V960M1494 960V915C1494 895 1518 895 1518 915V960",
+  "M50 948V884L76 866L104 822H196L218 850L230 892V945M76 866H200M56 905H198M52 948H230",
+  "M282 950V908L298 896L320 860H404L424 890L434 908V950ZM298 896H426",
+  "M438 948V884L450 872L470 828H560L578 872L580 948ZM450 872H578M440 908H580",
+  "M792 912H850M800 890L852 880M800 912L792 948M838 895L852 950",
+];
+
+const ELEVATION_TEXTURE = [
+  "M590.7 271.8L1600 283.1",
+  "M599.3 300.6L1600 311.2",
+  "M608 329.3L1600 339.3",
+  "M616.7 358.1L1600 367.4",
+  "M625.3 386.9L1600 395.6",
+  "M634 415.7L1600 423.7",
+  "M642.7 444.4H967.3M1029.4 444.4H1600",
+  "M651.3 473.2H928.6M1064.1 473.2H1220",
+  "M78 719.8H210",
+  "M78 703.6H210",
+  "M78 687.4H210",
+  "M79.1 671.2H210",
+  "M100.9 655H210",
+  "M122.7 638.8H210",
+  "M144.5 622.6H210",
+  "M166.4 606.4H210",
+  "M188.2 590.2H210",
+  "M420 719.2H562",
+  "M420 702.4H562",
+  "M420 685.6H562",
+  "M420 668.8H560.3",
+  "M420 652H536.9",
+  "M420 635.2H513.6",
+  "M420 618.4H490.2",
+  "M420 601.6H466.8",
+  "M420 584.8H443.4",
+  "M706 695.6H868",
+  "M706 679.3H868",
+  "M706 662.9H868",
+  "M713.4 646.5H868",
+  "M735.5 630.2H868",
+  "M757.5 613.8H868",
+  "M779.6 597.5H868",
+  "M801.7 581.1H868",
+  "M823.8 564.7H868",
+  "M845.9 548.4H868",
+  "M1118 695.5H1270",
+  "M1118 678.9H1270",
+  "M1118 662.4H1268.1",
+  "M1118 645.8H1249.4",
+  "M1118 629.3H1230.6",
+  "M1118 612.7H1211.8",
+  "M1118 596.2H1193.1",
+  "M1118 579.6H1174.3",
+  "M1118 563.1H1155.5",
+  "M1118 546.5H1136.8",
+];
+
+type Layer = { paths: string[]; width: number; opacity?: number };
+
+function Sheet({ layers, under, children }: { layers: Layer[]; under?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 1600 1095"
+      preserveAspectRatio="xMidYMid slice"
+      className="absolute inset-0 h-full w-full fill-none stroke-lavender"
+    >
+      {under}
+      {layers.map(({ paths, width, opacity = 1 }, i) => (
+        <g key={i} className="pointer-events-none" strokeWidth={width} opacity={opacity}>
+          {paths.map((d) => (
+            <path key={d} data-line d={d} pathLength={1} vectorEffect="non-scaling-stroke" strokeDasharray="1 2" />
+          ))}
+        </g>
+      ))}
+      {children}
+    </svg>
+  );
+}
+
+/** With `lights`, each room lights up under the pointer. */
+export function FloorPlan({ lights = false }: { lights?: boolean }) {
+  return (
+    <Sheet
+      layers={[
+        { paths: PLAN_DETAIL, width: 1, opacity: 0.6 },
+        { paths: PLAN_WALLS, width: 3 },
+      ]}
+      under={lights && ROOMS.map(({ name, area }) => <path key={name} d={area} className="room" />)}
+    >
+      <g data-rooms className="pointer-events-none fill-white stroke-none font-display text-[30px]" textAnchor="middle">
+        {ROOMS.map(({ name, x, y }) => (
+          <text key={name} x={x} y={y}>
+            {name}
+          </text>
+        ))}
+      </g>
+    </Sheet>
+  );
+}
+
+export function FrontElevation() {
+  return (
+    <Sheet
+      layers={[
+        { paths: ELEVATION_TEXTURE, width: 0.8, opacity: 0.35 },
+        { paths: ELEVATION_DETAIL, width: 1, opacity: 0.8 },
+        { paths: ELEVATION_OUTLINE, width: 1.6 },
+      ]}
+    />
+  );
+}

@@ -60,6 +60,15 @@ function LenisScrollTriggerBridge() {
     };
   }, [lenis]);
 
+  // Lenis watches <html>, which is fixed at one screen tall, so it misses the page
+  // changing height and stops scrolling at the previous page's end. Watch the body instead.
+  useEffect(() => {
+    if (!lenis) return;
+    const watch = new ResizeObserver(() => lenis.resize());
+    watch.observe(document.body);
+    return () => watch.disconnect();
+  }, [lenis]);
+
   return null;
 }
 

@@ -72,6 +72,9 @@ export async function POST(req: Request) {
       `,
     });
 
+    // Resend reports a failed send in the result; it doesn't throw.
+    if (data.error) throw data.error;
+
     return NextResponse.json(data);
   } catch (error) {
     console.error("Resend Error:", error);

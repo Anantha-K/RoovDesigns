@@ -1,309 +1,124 @@
-"use client";
-
-import React, { useEffect, useRef, use } from "react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { projects } from "@/data/content";
 import Footer from "@/components/Footer";
-import { ArrowLeft } from "lucide-react";
+import PageMotion from "@/components/PageMotion";
+import { projects } from "@/data/content";
+import { pageMeta } from "@/lib/site";
 
-export default function PortfolioProjectPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
-  const project = projects.find((p) => p.id === parseInt(id));
+type Props = { params: Promise<{ id: string }> };
 
-  const heroRef = useRef<HTMLDivElement>(null);
-  const imageRef = useRef<HTMLImageElement>(null);
-  const titleRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLElement>(null);
+const find = (id: string) => projects.find((p) => String(p.id) === id);
 
-  if (!project) {
-    notFound();
-  }
+/** Where each picture hangs, on a 12-column wall. */
+const PLACE = {
+  wide: "md:col-span-12",
+  left: "md:col-span-8",
+  right: "md:col-span-8 md:col-start-5",
+  half: "md:col-span-6",
+};
 
-  useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-    const ctx = gsap.context(() => {
-      gsap.to(imageRef.current, {
-        y: "25%",
-        ease: "none",
-        scrollTrigger: {
-          trigger: heroRef.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
+export function generateStaticParams() {
+  return projects.map(({ id }) => ({ id: String(id) }));
+}
 
-      gsap.to(titleRef.current, {
-        y: -150,
-        opacity: 0,
-        ease: "none",
-        scrollTrigger: {
-          trigger: heroRef.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const project = find((await params).id);
+  if (!project) return {};
+  return pageMeta({
+    title: project.title,
+    description: `${project.summary} Designed by Roov Designs in Angamaly, Kerala.`,
+    path: `/portfolio/${project.id}`,
+    image: { url: `/share-${project.id}.jpg`, alt: project.wall[0].alt },
+  });
+}
 
-      gsap.fromTo(
-        ".reveal-text",
-        { y: 60, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 1.2,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: contentRef.current,
-            start: "top 75%",
-          },
-        },
-      );
-
-      gsap.fromTo(
-        ".reveal-image",
-        { scale: 0.95, opacity: 0, y: 80 },
-        {
-          scale: 1,
-          opacity: 1,
-          y: 0,
-          duration: 1.4,
-          stagger: 0.3,
-          ease: "power4.out",
-          scrollTrigger: {
-            trigger: contentRef.current,
-            start: "top 60%",
-          },
-        },
-      );
-
-      ScrollTrigger.matchMedia({
-        "(min-width: 768px)": function () {
-          gsap.utils
-            .toArray<HTMLElement>(".editorial-block")
-            .forEach((block) => {
-              gsap.fromTo(
-                block,
-                { scale: 0.9, opacity: 0.3 },
-                {
-                  scale: 1,
-                  opacity: 1,
-                  ease: "none",
-                  scrollTrigger: {
-                    trigger: block,
-                    start: "top 85%",
-                    end: "top 45%",
-                    scrub: true,
-                  },
-                },
-              );
-
-              gsap.to(block, {
-                scale: 0.9,
-                opacity: 0.3,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: block,
-                  start: "top 20%",
-                  end: "bottom top",
-                  scrub: true,
-                },
-              });
-            });
-        },
-
-        "(max-width: 767px)": function () {
-          gsap.utils
-            .toArray<HTMLElement>(".editorial-block")
-            .forEach((block) => {
-              gsap.fromTo(
-                block,
-                { opacity: 0.2, y: 20 },
-                {
-                  opacity: 1,
-                  y: 0,
-                  duration: 1,
-                  ease: "power2.out",
-                  scrollTrigger: {
-                    trigger: block,
-                    start: "top 85%",
-                  },
-                },
-              );
-            });
-        },
-      });
-    });
-
-    return () => ctx.revert();
-  }, []);
+export default async function ProjectPage({ params }: Props) {
+  const project = find((await params).id);
+  if (!project) notFound();
+  const next = projects[(projects.indexOf(project) + 1) % projects.length];
+  const cover = project.wall[0];
 
   return (
-    <div className="min-h-screen bg-[#0f0e11] text-white flex flex-col">
-      <main className="flex-grow">
-        <section
-          ref={heroRef}
-          className="relative w-full h-screen overflow-hidden z-40"
+    // The key gives each project a fresh page, so its scroll animation starts over.
+    <div key={project.id} className="bg-page text-ink">
+      <main>
+        {/* The picture you clicked fills the screen, then settles back into its frame as you scroll. */}
+        <div data-step-back className="relative h-[62svh] w-full overflow-hidden md:h-[74svh]">
+          <Image src={cover.src} alt={cover.alt} fill preload sizes="100vw" className="object-cover" />
+        </div>
+
+        <header className="flex flex-col gap-6 px-6 pb-20 pt-8 md:flex-row md:items-end md:justify-between md:px-12 md:pb-32">
+          <div>
+            <h1 className="text-balance font-display text-[clamp(3rem,7.4vw,8rem)] font-medium leading-[0.95] tracking-[-0.05em]">
+              {project.title}
+            </h1>
+            <p className="mt-5 text-pretty text-lg leading-relaxed text-ink-soft md:text-xl">{project.summary}</p>
+          </div>
+          <Link href="/#portfolio" className="lit-link shrink-0 self-start font-display text-base font-medium md:self-auto md:pb-1">
+            All projects
+          </Link>
+        </header>
+
+        <div className="grid grid-cols-1 gap-x-6 gap-y-14 px-6 md:grid-cols-12 md:gap-y-28 md:px-12">
+          {project.tour.map(({ src, caption, ratio, place }) => (
+            <figure key={src} className={PLACE[place]}>
+              <div className="relative overflow-hidden rounded-xl" style={{ aspectRatio: ratio }}>
+                <div data-drift className="absolute inset-x-0 -inset-y-[6%]">
+                  <Image
+                    src={src}
+                    alt={caption}
+                    fill
+                    sizes={place === "wide" ? "100vw" : "(max-width: 767px) 100vw, 72vw"}
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+              <figcaption className="mt-4 text-pretty text-base leading-relaxed text-ink-soft md:text-[17px]">
+                {caption}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+
+        <section className="flex flex-col items-start gap-8 px-6 py-28 md:px-12 md:py-44">
+          <h2
+            data-rise
+            className="max-w-[11em] text-balance font-display text-[clamp(2.5rem,5.4vw,5.75rem)] font-medium leading-none tracking-[-0.046em]"
+          >
+            Planning something like this?
+          </h2>
+          <Link href="/#contact" className="cta px-7 py-4 text-base">
+            Start a project
+          </Link>
+        </section>
+
+        <Link
+          href={`/portfolio/${next.id}`}
+          data-cursor-text="View project"
+          className="next-project grid items-center gap-x-16 gap-y-8 overflow-hidden pb-24 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:pb-36"
         >
-
-
-          <div className="absolute inset-0 -top-[10%] h-[120%] w-full pointer-events-none">
+          <div className="px-6 md:pl-12 md:pr-0">
+            <p className="font-display text-base font-medium text-ink-soft">Next project</p>
+            <h2 className="mt-3 text-balance font-display text-[clamp(2.25rem,4.3vw,4.5rem)] font-medium leading-none tracking-[-0.044em]">
+              {next.title}
+            </h2>
+            <span className="mt-6 inline-block font-display text-base font-medium text-accent">View project</span>
+          </div>
+          <div data-slide-in className="relative ml-6 aspect-[3/2] max-h-[72svh] overflow-hidden rounded-l-xl md:ml-0">
             <Image
-              ref={imageRef}
-              src={project.image}
-              alt={project.title}
+              src={next.wall[0].src}
+              alt={next.wall[0].alt}
               fill
-              className="object-cover"
-              priority
+              sizes="(max-width: 767px) 100vw, 66vw"
+              className="next-photo object-cover"
             />
           </div>
-
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-[#0f0e11] pointer-events-none" />
-
-          <div
-            ref={titleRef}
-            className="absolute bottom-0 left-0 w-full px-6 md:px-12 pb-16 md:pb-24 z-10 flex flex-col md:flex-row md:items-end justify-between gap-12"
-          >
-            <div className="flex-1">
-              <div className="mb-8">
-                <a 
-                  href="/#portfolio"
-                  className="inline-flex items-center gap-3 px-6 py-3 rounded-full border border-white/15 bg-white/[0.02] backdrop-blur-md text-white hover:text-[#0f0e11] hover:bg-white hover:border-white transition-all duration-300 group font-mono text-xs uppercase tracking-[0.15em] w-fit shadow-[0_4px_24px_rgba(0,0,0,0.2)] hover:shadow-[0_4px_32px_rgba(255,255,255,0.15)]"
-                >
-                  <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                  <span>Back to Projects</span>
-                </a>
-              </div>
-              <p className="font-mono text-xs md:text-sm uppercase tracking-[0.3em] text-white/60 mb-6 drop-shadow-lg">
-                {project.location}
-              </p>
-              <h1 className="font-display text-[clamp(4rem,10vw,12rem)] leading-[0.85] tracking-tighter text-white drop-shadow-2xl">
-                {project.title}
-              </h1>
-            </div>
-
-            <div className="md:max-w-xs shrink-0 backdrop-blur-xl bg-white/[0.03] p-8 rounded-3xl border border-white/10 shadow-2xl">
-              <ul className="space-y-6">
-                {project.details.map((detail, idx) => (
-                  <li key={idx} className="flex flex-col gap-1">
-                    <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">
-                      Spec 0{idx + 1}
-                    </span>
-                    <span className="font-mono text-xs uppercase tracking-[0.1em] text-white">
-                      {detail}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <section
-          ref={contentRef}
-          className="w-full bg-[#0f0e11] px-6 md:px-12 py-24 md:py-48 relative z-20"
-        >
-          <div className="max-w-5xl mx-auto mb-24 md:mb-32 px-6 md:px-0">
-            <h2 className="reveal-text font-display font-light text-2xl md:text-4xl lg:text-5xl leading-[1.3] md:leading-[1.2] tracking-tight text-white/90">
-              {project.description}
-            </h2>
-          </div>
-
-          {project.editorial && (
-            <div className="max-w-5xl mx-auto mb-32 md:mb-48 space-y-16 md:space-y-24 px-6 md:px-0">
-              {project.editorial.map((section, idx) => (
-                <div
-                  key={idx}
-                  className="editorial-block grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-16 origin-center will-change-transform"
-                >
-                  <div className="md:col-span-4">
-                    <h3 className="font-mono text-xs md:text-sm uppercase tracking-[0.25em] text-white/50 border-t border-white/10 pt-4">
-                      0{idx + 1}
-                    </h3>
-                  </div>
-                  <div className="md:col-span-8">
-                    <p className="font-light text-lg md:text-xl leading-[1.8] text-white/80 pt-2 md:pt-4">
-                      {section.text}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="flex flex-col gap-6 md:gap-12 w-full mx-auto">
-            {project.gallery[1] && (
-              <div className="reveal-image relative w-full h-[50vh] md:h-[85vh] rounded-[2rem] overflow-hidden">
-                <Image
-                  src={project.gallery[1]}
-                  alt={`${project.title} Gallery 1`}
-                  fill
-                  sizes="100vw"
-                  className="object-cover hover:scale-105 transition-transform duration-[2000ms] ease-out"
-                />
-                <div className="absolute inset-0 ring-1 ring-white/10 rounded-[2rem] pointer-events-none" />
-              </div>
-            )}
-
-            <div className="flex flex-col md:flex-row gap-6 md:gap-12 items-start">
-              {project.gallery[2] && (
-                <div className="reveal-image relative w-full md:w-7/12 aspect-[4/5] rounded-[2rem] overflow-hidden shadow-2xl">
-                  <Image
-                    src={project.gallery[2]}
-                    alt={`${project.title} Gallery 2`}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 60vw"
-                    className="object-cover hover:scale-105 transition-transform duration-[2000ms] ease-out"
-                  />
-                  <div className="absolute inset-0 ring-1 ring-white/10 rounded-[2rem] pointer-events-none" />
-                </div>
-              )}
-              {project.gallery[3] && (
-                <div className="reveal-image relative w-full md:w-5/12 aspect-[4/5] rounded-[2rem] overflow-hidden shadow-2xl md:mt-48">
-                  <Image
-                    src={project.gallery[3]}
-                    alt={`${project.title} Gallery 3`}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 40vw"
-                    className="object-cover hover:scale-105 transition-transform duration-[2000ms] ease-out"
-                  />
-                  <div className="absolute inset-0 ring-1 ring-white/10 rounded-[2rem] pointer-events-none" />
-                </div>
-              )}
-            </div>
-
-            {project.gallery[4] && (
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-center mt-12 md:mt-24">
-                <div className="md:col-span-4 md:col-start-2 reveal-text order-2 md:order-1 px-6 md:px-0 text-center md:text-left">
-                  <p className="font-display text-2xl md:text-4xl leading-[1.1] text-white/90">
-                    &ldquo;Every detail was meticulously crafted to ensure the
-                    architecture speaks softly, yet profoundly.&rdquo;
-                  </p>
-                </div>
-                <div className="md:col-span-6 md:col-start-7 reveal-image relative w-full aspect-[4/3] rounded-[2rem] overflow-hidden order-1 md:order-2">
-                  <Image
-                    src={project.gallery[4]}
-                    alt={`${project.title} Gallery 4`}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                    className="object-cover hover:scale-105 transition-transform duration-[2000ms] ease-out"
-                  />
-                  <div className="absolute inset-0 ring-1 ring-white/10 rounded-[2rem] pointer-events-none" />
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
+        </Link>
       </main>
       <Footer />
+      <PageMotion />
     </div>
   );
 }

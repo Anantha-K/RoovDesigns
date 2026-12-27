@@ -1,38 +1,84 @@
 @import "tailwindcss";
 
-@theme {
-  /* Dark theme color palette */
-  --color-bg:                  #0f0e11;
-  --color-bg-secondary:        #1a191d;
-  --color-text-primary:        #ffffff;
-  --color-text-muted:          #999999;
-  --color-soft-white:          #ffffff;
-  --color-soft-white-muted:    #a3a3a3;
-  --color-matte-black:         #0f0e11;
-  --color-matte-black-light:   #1a191d;
+/* Dark is the default. Put data-theme on any element to pin what's inside it to one theme. */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
-  /* Purple accent */
-  --color-royal-purple-dark:   #15062a;
-  --color-royal-purple-deep:   #220b45;
-  --color-royal-purple:        #220b45;
-  --color-royal-purple-light:  #3a1375;
-  --color-royal-purple-glow:   rgba(124,58,237,0.15);
+/* Room and motion for the Selected works wall. Must match WALL in Portfolio.tsx. */
+@custom-variant wall (@media (min-width: 768px) and (min-height: 500px) and (prefers-reduced-motion: no-preference));
+
+@theme {
+  /* Brand palette */
+  --color-brand:    #210d40;
+  --color-lavender: #ae8cf4;
+  --color-soft:     #f3edff;
 
   --font-sans:    var(--font-poppins), sans-serif;
   --font-display: var(--font-inter), sans-serif;
 }
 
-:root {
-  --background: #0f0e11;
-  --foreground: #ffffff;
+@theme inline {
+  /* Colours that follow the theme */
+  --color-page:        var(--c-page);
+  --color-ink:         var(--c-ink);
+  --color-ink-soft:    var(--c-ink-soft);
+  --color-muted:       var(--c-muted);
+  --color-faint:       var(--c-faint);
+  --color-line:        var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-accent:      var(--c-accent);
+  --color-problem:     var(--c-problem);
 }
 
-html {
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --c-page:        #000000;
+  --c-ink:         #ffffff;
+  --c-ink-soft:    rgb(255 255 255 / 0.88);
+  --c-muted:       rgb(255 255 255 / 0.64);
+  --c-faint:       rgb(255 255 255 / 0.5);
+  --c-line:        rgb(255 255 255 / 0.12);
+  --c-line-strong: rgb(255 255 255 / 0.24);
+  --c-accent:      #ae8cf4;
+  --c-drawing:     #ae8cf4;
+  --c-cta-ink:     #210d40;
+  --c-problem:     #ff9d95;
+
+
+  /* The light: navbar strip and lamp cursor */
+  --c-lamp:        #f3edff;
+  --c-lamp-ink:    #210d40;
+  --c-lamp-edge:   rgb(0 0 0 / 0.28);
+  --c-glow:        174 140 244;
+  --c-glow-power:  1;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --c-page:        #f3edff;
+  --c-ink:         #210d40;
+  --c-ink-soft:    rgb(33 13 64 / 0.9);
+  --c-muted:       rgb(33 13 64 / 0.74);
+  --c-faint:       rgb(33 13 64 / 0.64);
+  --c-line:        rgb(33 13 64 / 0.14);
+  --c-line-strong: rgb(33 13 64 / 0.28);
+  /* Brand lavender is only 2.3:1 on soft lavender, so text uses a deeper shade (5.1:1). */
+  --c-accent:      #7447d6;
+  --c-drawing:     #210d40;
+  --c-cta-ink:     #ffffff;
+  --c-problem:     #b3261e;
+
+
+  --c-lamp:        #210d40;
+  --c-lamp-ink:    #ffffff;
+  --c-lamp-edge:   rgb(255 255 255 / 0.5);
+  --c-glow:        174 140 244;
+  --c-glow-power:  1.7;
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--c-page);
+  color: var(--c-ink);
   overflow-x: hidden;
   font-family: var(--font-poppins), sans-serif;
 }
@@ -91,4 +137,515 @@ body {
 .animate-marquee {
   animation: marquee 28s linear infinite;
   will-change: transform;
+}
+
+/* Navbar cove light: a hairline strip with its light falling below it */
+.cove-light {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--c-lamp) 18%, var(--c-lamp) 82%, transparent);
+}
+.cove-light::after {
+  content: "";
+  position: absolute;
+  inset: 1px -110% auto;
+  height: 64px;
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 0,
+    rgb(var(--c-glow) / calc(0.2 * var(--c-glow-power))),
+    rgb(var(--c-glow) / calc(0.11 * var(--c-glow-power))) 22%,
+    rgb(var(--c-glow) / calc(0.05 * var(--c-glow-power))) 48%,
+    rgb(var(--c-glow) / calc(0.015 * var(--c-glow-power))) 74%,
+    transparent
+  );
+}
+
+/* Loader. The page arrives under a plain cover in its own colour. If that takes a while,
+   the logo's four panes light up as things load. See src/lib/loader.ts. */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: grid;
+  place-items: center;
+  background: var(--c-page);
+  color: var(--c-ink);
+  pointer-events: none;
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.6s;
+  /* If the script never runs, the cover still goes. */
+  animation: loader-give-up 0s 8s forwards;
+}
+@keyframes loader-give-up { to { visibility: hidden; } }
+.loader-mark {
+  width: auto;
+  height: clamp(104px, 17svh, 168px);
+  opacity: 0;
+  transition: opacity 0.4s, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.loader-mark path {
+  opacity: 0.12;
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-slow] .loader-mark { opacity: 1; }
+html[data-slow]:is([data-panes="1"], [data-panes="2"], [data-panes="3"], [data-panes="4"]) .loader-mark path:nth-child(1),
+html[data-slow]:is([data-panes="2"], [data-panes="3"], [data-panes="4"]) .loader-mark path:nth-child(2),
+html[data-slow]:is([data-panes="3"], [data-panes="4"]) .loader-mark path:nth-child(3),
+html[data-slow][data-panes="4"] .loader-mark path:nth-child(4) { opacity: 1; }
+html[data-ready] .loader { opacity: 0; visibility: hidden; }
+html[data-ready]:not([data-slow]) .loader { transition-duration: 0.25s, 0s; transition-delay: 0s, 0.25s; }
+html[data-ready] .loader-mark { transform: scale(1.12); }
+
+/* Phone menu (Navbar.tsx). It rolls down like a blind while its contents settle into
+   place, then each line rises into view. Closing is quicker, all in one move. */
+.menu {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  visibility: hidden;
+  clip-path: inset(0 0 100%);
+  transition: clip-path 0.45s cubic-bezier(0.6, 0, 0.2, 1), visibility 0s 0.45s;
+}
+.menu[data-open] {
+  visibility: visible;
+  clip-path: inset(0);
+  transition: clip-path 0.75s var(--ease), visibility 0s;
+}
+.menu-sheet {
+  transform: translateY(-4rem);
+  transition: transform 0.45s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.menu[data-open] .menu-sheet {
+  transform: none;
+  transition: transform 0.9s var(--ease);
+}
+.menu-link {
+  overflow: hidden;
+  padding-block: 0.06em 0.16em;
+  font-size: clamp(2.5rem, min(17vw, 10svh), 5rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+}
+.menu-link > span {
+  display: block;
+  transform: translateY(115%);
+  transition: transform 0s 0.45s;
+}
+.menu[data-open] .menu-link > span {
+  transform: none;
+  transition: transform 0.8s calc(0.14s + var(--i) * 0.07s) var(--ease);
+}
+.menu-foot {
+  opacity: 0;
+  transform: translateY(1.5rem);
+  transition: opacity 0s 0.45s, transform 0s 0.45s;
+}
+.menu[data-open] .menu-foot {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.5s 0.4s, transform 0.8s 0.36s var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu, .menu[data-open] { clip-path: none; transition: opacity 0.2s, visibility 0s; }
+  .menu:not([data-open]) { opacity: 0; transition: opacity 0.2s, visibility 0s 0.2s; }
+  .menu :is(.menu-sheet, .menu-link > span, .menu-foot) { opacity: 1; transform: none; transition: none !important; }
+}
+
+/* A slow page change (RouteLine.tsx), and photos still on their way (PageMotion.tsx). */
+.route-line {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 9991;
+  height: 3px;
+  background: var(--c-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+}
+.route-line[data-state] { opacity: 1; }
+.route-line[data-state="going"] {
+  transform: scaleX(0.85);
+  transition: transform 8s cubic-bezier(0.1, 0.8, 0.2, 1);
+}
+.route-line[data-state="done"] {
+  transform: none;
+  opacity: 0;
+  transition: transform 0.3s ease-out, opacity 0.3s 0.3s;
+}
+.photo-wait { background: rgb(174 140 244 / 0.28); }
+.photo-wait > img { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .loader-mark, .loader-mark path { transition: opacity 0.2s; }
+  html[data-ready] .loader-mark { transform: none; }
+  .route-line[data-state] { transition: none; }
+}
+
+/* Hero: the house draws itself, then a light comes on over part of the finished
+   photo. HeroLight.tsx lets the pointer paint in the rest.
+   Everything waits for data-ready, which the loader sets as it lifts (src/lib/loader.ts). */
+.house-line path {
+  fill: none;
+  stroke: var(--c-drawing);
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.02;
+  animation: house-draw 1.8s cubic-bezier(0.4, 0, 0.1, 1) forwards;
+}
+.house-outline path { stroke-width: 1.6; }
+.house-detail path  { stroke-width: 1; opacity: 0.75; animation-delay: 0.5s; }
+.house-tiles path   { stroke-width: 0.8; opacity: 0.3; animation-delay: 0.8s; }
+@keyframes house-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@property --light-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.house-light {
+  --light-size: clamp(280px, 34vw, 680px);
+  -webkit-mask-image: radial-gradient(circle var(--light-r) at 68% 55%, #000 35%, transparent);
+  mask-image: radial-gradient(circle var(--light-r) at 68% 55%, #000 35%, transparent);
+  animation: house-light 1.6s 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes house-light {
+  to { --light-r: var(--light-size); }
+}
+/* No cursor to move the light with, so it fills the picture. */
+@media (max-width: 767px), (hover: none) {
+  .house-light { --light-size: 300vmax; animation-duration: 2.6s; }
+}
+html:not([data-ready]) :is(.house-line path, .house-light),
+html:not([data-photo]) .house-light {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-line path { animation: none; stroke-dashoffset: 0; }
+  .house-light { animation: none; --light-r: var(--light-size); }
+}
+
+/* Keeps the headline and the navbar readable wherever the light goes. */
+.hero-shade {
+  background:
+    linear-gradient(180deg, var(--c-page), transparent 20%),
+    linear-gradient(0deg, var(--c-page) 38%, transparent 62%);
+}
+@media (min-width: 768px) {
+  .hero-shade {
+    background:
+      linear-gradient(180deg, var(--c-page), transparent 20%),
+      linear-gradient(0deg, var(--c-page), transparent 32%),
+      radial-gradient(ellipse 85% 78% at 0% 100%, var(--c-page) 26%, transparent 100%);
+  }
+}
+
+/* Contact fields: the line lights up while you type, and stays lit once it's filled in. */
+.field {
+  position: relative;
+}
+.field-light {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--c-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.field-light::after {
+  content: "";
+  position: absolute;
+  inset: 2px 0 auto;
+  height: 60px;
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 0,
+    rgb(var(--c-glow) / calc(0.3 * var(--c-glow-power))),
+    rgb(var(--c-glow) / calc(0.1 * var(--c-glow-power))) 45%,
+    transparent
+  );
+  opacity: 0.35;
+  transition: opacity 0.5s;
+}
+.field:is(:focus-within, [data-filled], [data-problem]) .field-light { transform: none; }
+.field[data-problem] .field-light { background: var(--c-problem); }
+.field[data-problem] .field-light::after { display: none; }
+.field:focus-within .field-light::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .field-light, .field-light::after { transition: none; }
+}
+
+/* The only solid button style on the site. On hover the light pours in from where
+   the pointer entered (--x, --y, set in CustomCursor.tsx) and drains out where it left. */
+@layer components {
+  .cta {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-block;
+    white-space: nowrap;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--c-cta-ink);
+    background: var(--c-accent);
+    box-shadow: 0 4px 22px rgb(var(--c-glow) / 0.5);
+    transition: color 0.35s, box-shadow 0.5s, opacity 0.3s, scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cta::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: var(--x, 50%);
+    top: var(--y, 50%);
+    width: 240%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--c-ink);
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cta:active { scale: 0.96; }
+  .cta:focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 4px;
+  }
+  @media (hover: hover) {
+    .cta:hover {
+      color: var(--c-page);
+      box-shadow: 0 8px 40px rgb(var(--c-glow) / 0.85);
+    }
+    .cta:hover::before { transform: translate(-50%, -50%) scale(1); }
+  }
+
+  /* A strip of light slides in under the link from the pointer's side, and its glow falls below. */
+  .lit-link {
+    position: relative;
+    outline: none;
+    transition: color 0.4s, opacity 0.4s;
+  }
+  .lit-link::before,
+  .lit-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+  }
+  .lit-link::before {
+    top: calc(100% + 3px);
+    height: 1.5px;
+    background: var(--c-accent);
+    transform: scaleX(0);
+    transform-origin: var(--side, left);
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .lit-link::after {
+    top: calc(100% + 4px);
+    height: 30px;
+    background: radial-gradient(
+      ellipse 50% 100% at 50% 0,
+      rgb(var(--c-glow) / calc(0.45 * var(--c-glow-power))),
+      rgb(var(--c-glow) / calc(0.12 * var(--c-glow-power))) 50%,
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .lit-link:focus-visible { color: var(--c-ink); }
+  .lit-link:focus-visible::before { transform: none; }
+  .lit-link:focus-visible::after { opacity: 1; }
+  @media (hover: hover) {
+    .lit-link:hover { color: var(--c-ink); }
+    .lit-link:hover::before { transform: none; }
+    .lit-link:hover::after { opacity: 1; }
+    .lit-group:has(.lit-link:hover) .lit-link:not(:hover) { opacity: 0.4; }
+  }
+
+  .next-photo { transition: scale 1.4s cubic-bezier(0.22, 1, 0.36, 1); }
+  @media (hover: hover) {
+    .next-project:hover .next-photo { scale: 1.04; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cta, .cta::before, .lit-link, .lit-link::before, .lit-link::after, .next-photo { transition: none; }
+    .next-project:hover .next-photo { scale: none; }
+  }
+}
+
+/* Service pages: a line of light to drag between two pictures. It sweeps to the middle once. */
+@property --split {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+.compare { animation: compare-open 1.8s 1.1s cubic-bezier(0.6, 0, 0.15, 1) backwards; }
+.compare[data-held] { animation: none; }
+@keyframes compare-open {
+  from { --split: 100%; }
+}
+.compare-left { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+.compare-light {
+  position: absolute;
+  inset-block: 0;
+  left: var(--split);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-soft);
+  box-shadow: 0 0 26px 5px rgb(174 140 244 / 0.7);
+  pointer-events: none;
+}
+.compare-light span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-soft);
+  box-shadow: 0 0 30px rgb(174 140 244 / 0.9);
+  translate: -50% -50%;
+  transition: scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.compare-light span::before {
+  content: "";
+  position: absolute;
+  inset: 15px 13px;
+  border: solid var(--color-brand);
+  border-width: 0 2px;
+}
+.compare-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.compare-range:hover + .compare-light span { scale: 1.12; }
+.compare-range:active + .compare-light span { scale: 0.9; }
+.compare-range:focus-visible + .compare-light span { outline: 3px solid var(--color-lavender); outline-offset: 4px; }
+.compare-name {
+  position: absolute;
+  bottom: 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+  background: rgb(33 13 64 / 0.78);
+}
+
+/* Service pages: the floor plan draws itself, then gets its room names or its stamp. */
+.stage-draw [data-line] {
+  stroke-dashoffset: 1.02;
+  animation: house-draw 1.8s 0.4s cubic-bezier(0.4, 0, 0.1, 1) forwards;
+}
+.stage-draw [data-rooms] { animation: stage-fade 0.8s 1.7s backwards; }
+.stage-stamp {
+  rotate: -6deg;
+  animation: stage-stamp 0.45s 2.3s cubic-bezier(0.5, 0, 0.9, 0.5) backwards;
+}
+@keyframes stage-fade { from { opacity: 0; } }
+@keyframes stage-stamp { from { opacity: 0; scale: 1.7; } }
+.room {
+  fill: var(--color-lavender);
+  stroke: none;
+  opacity: 0;
+  transition: opacity 1.4s;
+}
+.room:hover { opacity: 0.32; transition-duration: 0.2s; }
+
+html:not([data-ready]) :is(.compare, .stage-draw [data-line], .stage-draw [data-rooms], .stage-stamp) {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .compare, .stage-draw [data-rooms], .stage-stamp { animation: none; }
+  .stage-draw [data-line] { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Lamp cursor. Text fields keep the browser's own text cursor. */
+@media (hover: hover) and (pointer: fine) {
+  .lamp-on,
+  .lamp-on *:not(input, textarea, select) {
+    cursor: none !important;
+  }
+}
+.lamp-pool {
+  width: 460px;
+  height: 460px;
+  margin: -230px 0 0 -230px;
+  background: radial-gradient(
+    circle,
+    rgb(var(--c-glow) / calc(0.11 * var(--c-glow-power))),
+    rgb(var(--c-glow) / calc(0.055 * var(--c-glow-power))) 32%,
+    rgb(var(--c-glow) / calc(0.018 * var(--c-glow-power))) 58%,
+    transparent 72%
+  );
+}
+.lamp-dot {
+  color: var(--c-lamp-ink);
+  background: var(--c-lamp);
+  box-shadow: 0 0 0 1px var(--c-lamp-edge), 0 0 14px rgb(var(--c-glow) / 0.45);
+  transition: background-color 0.25s, color 0.25s;
+}
+
+/* Theme switch: the new theme spreads out from the button like light filling a room */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* Room for descenders inside the masks that headlines rise from behind. */
+.rise-line { padding-bottom: 0.14em; }
+.rise-line-mask { margin-bottom: -0.14em; }
+
+/* Footer: the studio's name. Its letters rise once, and each one the pointer touches
+   fills with colour from that point and keeps it (Footer.tsx sets --x, --y, data-lit). */
+.sign-box { container-type: inline-size; }
+.sign {
+  display: flex;
+  gap: 0.24em;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 17.1cqw;
+  line-height: 0.92;
+  letter-spacing: -0.06em;
+  color: #ffffff;
+  user-select: none;
+}
+.sign-word {
+  display: flex;
+  width: fit-content;
+  /* Hides the letters below the line until they rise, with room for the g. */
+  padding-bottom: 0.2em;
+  margin-bottom: -0.13em;
+  clip-path: inset(0 -1em);
+}
+.sign-word:first-child { margin-left: -0.05em; }
+.sign-letter {
+  position: relative;
+  transform: translateY(125%);
+  transition: transform 1.1s calc(var(--i) * 45ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sign[data-up] .sign-letter { transform: none; }
+.sign-letter::after {
+  content: attr(data-letter);
+  position: absolute;
+  inset: 0;
+  color: var(--color-lavender);
+  clip-path: circle(0 at var(--x, 50%) var(--y, 50%));
+  transition: clip-path 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sign-letter[data-lit]::after { clip-path: circle(1.6em at var(--x, 50%) var(--y, 50%)); }
+@media (prefers-reduced-motion: reduce) {
+  .sign-letter, .sign-letter::after { transition: none; }
+  .sign-letter { transform: none; }
 }

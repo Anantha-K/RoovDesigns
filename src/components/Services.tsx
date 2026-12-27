@@ -1,185 +1,136 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Check } from "lucide-react";
+import { FloorPlan, FrontElevation } from "@/components/ServiceDrawings";
+import { SERVICE_ORDER, servicesList } from "@/data/content";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { servicesList } from "@/data/content";
+/** In the order the picture shows them: plan, approval, elevation, render, interior. */
+const services = SERVICE_ORDER.map((id) => servicesList.find((s) => s.id === id)!);
+
+const SIZES = "(max-width: 1023px) 100vw, 56vw";
+/** The front door in P3.jpg, which is where the interior opens from. */
+const DOOR = "inset(68% 47.5% 13.7% 47.8%)";
 
 export default function Services() {
   const sectionRef = useRef<HTMLElement>(null);
-  const [active, setActive] = useState<number | null>(null);
-  const router = useRouter();
+  const listRef = useRef<HTMLOListElement>(null);
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
+    const mm = gsap.matchMedia();
 
-    const ctx = gsap.context(() => {
-      
-      gsap.fromTo(
-        ".srv-eyebrow",
-        { opacity: 0, y: 20 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 1.1,
-          ease: "power3.out",
-          scrollTrigger: { trigger: sectionRef.current, start: "top 78%" },
-        }
-      );
+    mm.add(
+      {
+        reduced: "(prefers-reduced-motion: reduce)",
+        full: "(prefers-reduced-motion: no-preference)",
+        stacked: "(max-width: 1023px)",
+      },
+      ({ conditions }) => {
+        const reduced = !!conditions?.reduced;
 
-      gsap.fromTo(
-        ".srv-divider",
-        { scaleX: 0 },
-        {
-          scaleX: 1,
-          duration: 1.4,
-          ease: "power4.inOut",
-          stagger: 0.14,
-          scrollTrigger: { trigger: ".srv-list", start: "top 72%" },
-        }
-      );
+        // The plan is drawn on the way in, so it's there when the first service is.
+        const plan = gsap
+          .timeline({ paused: true, defaults: { ease: "none" } })
+          .fromTo(".sheet-plan [data-line]", { strokeDashoffset: 1.02 }, { strokeDashoffset: 0, duration: 0.6, stagger: { amount: 0.4 } })
+          .fromTo("[data-rooms]", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.8);
+        if (reduced) plan.progress(1);
+        else ScrollTrigger.create({ animation: plan, trigger: sectionRef.current, start: "top 75%", end: "top 5%", scrub: true });
 
-      gsap.fromTo(
-        ".srv-row",
-        { opacity: 0, y: 28 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 1,
-          ease: "power3.out",
-          stagger: 0.12,
-          scrollTrigger: { trigger: ".srv-list", start: "top 72%" },
-        }
-      );
+        // One unit of time per service.
+        const build = gsap
+          .timeline({ paused: true, defaults: { ease: "none" } })
+          .fromTo(".sheet-stamp", { autoAlpha: 0, scale: 1.7 }, { autoAlpha: 1, scale: 1, duration: 0.22, ease: "power2.in" }, 1)
+          .to([".sheet-plan", ".sheet-stamp"], { autoAlpha: 0, duration: 0.2 }, 2)
+          .fromTo(".sheet-elevation [data-line]", { strokeDashoffset: 1.02 }, { strokeDashoffset: 0, duration: 0.35, stagger: { amount: 0.3 } }, 2.1)
+          .fromTo(".sheet-render", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7 }, 3)
+          .to(".sheet-render-photo", { scale: 1.8, duration: 0.7, ease: "power1.in" }, 4)
+          .fromTo(".sheet-interior", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.08 }, 4)
+          .fromTo(".sheet-interior", { clipPath: DOOR }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.65, ease: "power2.inOut" }, 4.05)
+          .to({}, { duration: 0.3 }, 4.7);
 
-      // Removed scroll-based accordion triggers for mobile. 
-      // Accordions are now handled cleanly via tap interactions to prevent layout shift jumping.
-    }, sectionRef);
+        // Stacked, the picture covers the top of the screen, so each change has to finish sooner.
+        const line = conditions?.stacked ? "85%" : "65%";
+        ScrollTrigger.create({
+          trigger: listRef.current,
+          start: `top ${line}`,
+          end: `bottom ${line}`,
+          onUpdate: ({ progress }) => {
+            const at = progress * services.length;
+            const index = Math.min(services.length - 1, Math.floor(at));
+            setActive(index);
+            build.time(reduced ? index + 0.99 : at);
+          },
+        });
+      },
+      sectionRef
+    );
 
-    return () => ctx.revert();
+    return () => mm.revert();
   }, []);
 
   return (
     <section
-      ref={sectionRef}
       id="services"
-      className="relative w-full bg-[#0f0e11] pt-24 md:pt-36 pb-32 md:pb-48 overflow-hidden z-10"
+      ref={sectionRef}
+      className="relative z-10 w-full bg-page pt-24 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-16 lg:pt-0"
     >
-      
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full bg-royal-purple/[0.05] blur-[140px] pointer-events-none" />
+      <h2
+        data-rise
+        className="max-w-[11em] text-balance px-6 pb-12 font-display text-[clamp(2.5rem,4.3vw,4.5rem)] font-medium leading-[1.05] tracking-[-0.042em] text-ink md:px-12 lg:col-start-2 lg:row-start-1 lg:px-0 lg:pb-[14svh] lg:pr-12 lg:pt-[16svh]"
+      >
+        From first plan to finished room.
+      </h2>
 
-      <div className="relative w-full max-w-[1400px] mx-auto px-6 md:px-14">
-
-        <div className="mb-16 md:mb-24">
-          <span className="srv-eyebrow inline-block text-xs font-mono uppercase tracking-[0.25em] text-white/50 border-b border-white/[0.12] pb-2">
-            Our Expertise
-          </span>
-        </div>
-
-        <div className="srv-list relative">
-
-          <div
-            aria-hidden
-            className="absolute -right-10 top-0 pointer-events-none select-none font-display font-bold text-white leading-none transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
-            style={{
-              fontSize: "clamp(14rem, 28vw, 28rem)",
-              opacity: active ? 0.028 : 0,
-              transform: active ? "translateY(-8%)" : "translateY(4%)",
-            }}
-          >
-            {active ? String(active).padStart(2, "0") : "01"}
-          </div>
-
-          {servicesList.map((service) => (
-            <div key={service.id} className="relative">
-              
-              <div className="srv-divider w-full h-px bg-white/[0.1] origin-left" />
-
-              <div
-                className="srv-row group cursor-pointer py-8 md:py-10 block"
-                onMouseEnter={() => setActive(service.id)}
-                onMouseLeave={() => setActive(null)}
-                onClick={(e) => {
-                  if (typeof window !== "undefined" && window.innerWidth <= 767) {
-                    if (active !== service.id) {
-                      setActive(service.id);
-                    } else {
-                      router.push(`/services/${service.id}`);
-                    }
-                  } else {
-                    router.push(`/services/${service.id}`);
-                  }
-                }}
-              >
-                <div className="grid grid-cols-12 gap-x-6 items-start">
-
-                  <div className="col-span-12 md:col-span-1 pt-[0.55em] mb-2 md:mb-0">
-                    <span
-                      className={`font-mono text-[11px] tracking-[0.35em] transition-colors duration-500 ${active === service.id ? 'text-royal-purple' : 'text-royal-purple md:text-white/22'}`}
-                    >
-                      {service.number}
-                    </span>
-                  </div>
-
-                  <div className="col-span-12 md:col-span-7">
-                    <h3
-                      className={`font-display text-[clamp(2.6rem,5.5vw,5.2rem)] leading-[0.9] tracking-[-0.035em] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${active === service.id ? 'text-white translate-x-0 md:translate-x-2' : 'text-white md:text-white/45 translate-x-0'}`}
-                    >
-                      {service.title}
-                    </h3>
-
-                    <div
-                      className="grid"
-                      style={{
-                        gridTemplateRows: active === service.id ? "1fr" : "0fr",
-                        transition: "grid-template-rows 600ms cubic-bezier(0.16,1,0.3,1)",
-                      }}
-                    >
-                      <div style={{ overflow: "hidden", minHeight: 0 }}>
-                        <p className="text-white/60 md:text-white/40 text-sm md:text-[15px] leading-[1.6] md:leading-[1.8] max-w-[500px] font-light mt-4 md:mt-5 mb-4 md:mb-5">
-                          {service.description}
-                        </p>
-                        <div className="flex items-center gap-3 group/cta mb-1">
-                          <span className="block h-px w-6 bg-royal-purple-light transition-all duration-500 group-hover/cta:w-12" />
-                          <span className="font-mono text-[10px] tracking-[0.3em] text-white/60 md:text-white/35 group-hover/cta:text-white/60 uppercase transition-colors duration-300">
-                            Explore
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div
-                    className="hidden md:flex col-span-2 flex-col items-start pt-[0.55em] transition-all duration-500"
-                    style={{ opacity: active === service.id ? 1 : 0, transform: active === service.id ? "translateY(0)" : "translateY(6px)" }}
-                  >
-                    <span className="font-display text-[2.5rem] text-white/[0.12] leading-none tracking-tight">
-                      {service.stat}
-                    </span>
-                    <span className="font-mono text-[9px] tracking-[0.25em] text-white/20 uppercase mt-1 leading-tight">
-                      {service.statLabel}
-                    </span>
-                  </div>
-
-                  <div className="hidden md:flex col-span-2 items-start justify-end pt-[0.7em]">
-                    <span
-                      className="font-mono text-[10px] tracking-[0.3em] uppercase transition-colors duration-500"
-                      style={{ color: active === service.id ? "rgba(124,58,237,0.7)" : "rgba(255,255,255,0.15)" }}
-                    >
-                      {service.tag}
-                    </span>
-                  </div>
-                </div>
-              </div>
+      {/* The picture holds still while the services scroll past it. */}
+      <div aria-hidden className="sticky top-0 z-10 lg:static lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <div className="lg:sticky lg:top-0 lg:flex lg:h-svh lg:items-center">
+          <div className="relative h-[min(45svh,68.4vw)] w-full overflow-hidden bg-brand lg:aspect-[1600/1095] lg:h-auto lg:max-h-[84svh] lg:rounded-r-[20px]">
+            <div className="sheet-plan absolute inset-0">
+              <FloorPlan />
             </div>
-          ))}
-
-          <div className="srv-divider w-full h-px bg-white/[0.1] origin-left" />
+            <div className="sheet-stamp invisible absolute bottom-[9%] right-[7%] flex -rotate-6 items-center gap-2 rounded-full bg-lavender px-5 py-2.5 font-display text-base font-medium text-brand md:text-xl">
+              <Check className="size-5" strokeWidth={2.5} />
+              Approved
+            </div>
+            <div className="sheet-elevation absolute inset-0">
+              <FrontElevation />
+            </div>
+            <div className="sheet-render absolute inset-0 [clip-path:inset(100%_0_0_0)]">
+              <Image src="/P3.jpg" alt="" fill sizes={SIZES} className="sheet-render-photo origin-[50%_77%] object-cover" />
+            </div>
+            <div className="sheet-interior invisible absolute inset-0">
+              <Image src="/P22.jpg" alt="" fill sizes={SIZES} className="object-cover" />
+            </div>
+          </div>
         </div>
       </div>
+
+      <ol ref={listRef} className="grid auto-rows-fr px-6 pt-10 md:px-12 lg:col-start-2 lg:row-start-2 lg:px-0 lg:pr-12 lg:pt-0">
+        {services.map((service, i) => (
+          <li key={service.id} className="min-h-[56svh] lg:min-h-[72svh]">
+            <Link
+              href={`/services/${service.id}`}
+              className={`block rounded-sm transition-colors duration-500 focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-accent ${
+                active === i ? "text-ink" : "text-faint"
+              }`}
+            >
+              <h3 data-cursor-line className="text-balance font-display text-[clamp(2rem,3.4vw,3.5rem)] font-medium leading-[1.05] tracking-[-0.035em]">
+                {service.title}
+              </h3>
+              <p className="mt-5 max-w-[34ch] text-pretty text-base leading-relaxed md:text-[17px]">{service.summary}</p>
+              <span className={`mt-5 inline-block font-display text-base font-medium transition-colors duration-500 ${active === i ? "text-accent" : ""}`}>
+                Read more
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
