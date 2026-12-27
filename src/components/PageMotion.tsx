@@ -4,13 +4,14 @@ import { useEffect } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
+import { POINTER, slideInOnce, TOUCH } from "@/lib/slideIn";
 
 /**
  * Scroll animation shared across the site. Mark elements up with:
  * - data-rise: a headline that rises into place, line by line, once.
- * - data-slide-in: a picture that travels in from the right as you scroll.
- * - data-step-back: a full-width picture that settles into a frame as you scroll.
- * - data-drift: a photo that lags a little inside its frame.
+ * - data-slide-in: a picture that travels in from the right, with the scroll or, on touch screens, once.
+ * - data-step-back: a full-width picture that settles into a frame as you scroll. Not on touch screens.
+ * - data-drift: a photo that lags a little inside its frame. Not on touch screens.
  * None of that runs for people who ask for reduced motion.
  * Photos still on their way show a lavender block, then fade in over it.
  */
@@ -19,7 +20,10 @@ export default function PageMotion() {
     gsap.registerPlugin(ScrollTrigger, SplitText);
     const mm = gsap.matchMedia();
 
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
+    mm.add(TOUCH, () => slideInOnce(gsap.utils.toArray<HTMLElement>("[data-slide-in]"), "22vw"));
+
+    // These follow the scroll, so they are for a mouse or trackpad only.
+    mm.add(POINTER, () => {
       gsap.utils.toArray<HTMLElement>("[data-slide-in]").forEach((el) => {
         gsap.fromTo(
           el,
@@ -33,14 +37,13 @@ export default function PageMotion() {
       });
 
       gsap.utils.toArray<HTMLElement>("[data-step-back]").forEach((el) => {
-        const side = () => (window.innerWidth < 768 ? 24 : 48);
         gsap.fromTo(
           el,
           { clipPath: "inset(0px 0px 0px 0px round 0px)" },
           {
-            clipPath: () => `inset(0px ${side()}px 0px ${side()}px round 12px)`,
+            clipPath: "inset(0px 48px 0px 48px round 12px)",
             ease: "none",
-            scrollTrigger: { trigger: el, start: "top top", end: "bottom 45%", scrub: true, invalidateOnRefresh: true },
+            scrollTrigger: { trigger: el, start: "top top", end: "bottom 45%", scrub: true },
           }
         );
       });
@@ -57,6 +60,9 @@ export default function PageMotion() {
         );
       });
 
+    });
+
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       const splits = gsap.utils.toArray<HTMLElement>("[data-rise]").map((el) =>
         SplitText.create(el, {
           type: "lines",

@@ -7,6 +7,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import YourFrame from "@/components/YourFrame";
 import { projects } from "@/data/content";
+import { slideInOnce } from "@/lib/slideIn";
 
 /** Must match the `wall` variant in globals.css. */
 const WALL = "(min-width: 768px) and (min-height: 500px) and (prefers-reduced-motion: no-preference)";
@@ -118,20 +119,7 @@ export default function Portfolio() {
         drawHome({ start: "top 70%", end: "bottom bottom" });
 
         // The photos after the first come along the wall into place.
-        gsap.utils.toArray<HTMLElement>("[data-hung] + [data-hung]").forEach((frame) => {
-          gsap.from(frame, {
-            x: () => window.innerWidth * 0.24,
-            ease: "none",
-            scrollTrigger: {
-              // The frame itself moves sideways only, so its top is safe to measure.
-              trigger: frame,
-              start: "top bottom",
-              end: "top 62%",
-              scrub: true,
-              invalidateOnRefresh: true,
-            },
-          });
-        });
+        return slideInOnce(gsap.utils.toArray<HTMLElement>("[data-hung] + [data-hung]"), "24vw");
       },
       sectionRef
     );
